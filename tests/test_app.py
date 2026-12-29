@@ -1,7 +1,5 @@
-"""Simple tests for chunking, search and the upload + ask flow.
-
-Run from the project folder:  python -m pytest tests/ -v
-"""
+# my tests for chunking, search and upload + ask flow
+# run from project folder: python -m pytest tests/ -v
 
 import io
 import os
