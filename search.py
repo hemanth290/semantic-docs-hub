@@ -1,9 +1,6 @@
-"""Chunking and search logic for Semantic Docs Hub.
-
-I kept this in a separate file so app.py only handles the web routes.
-Search uses TF-IDF from scikit-learn, so the project runs fully offline
-and does not need any API key.
-"""
+# Chunking + search part. I kept this separate from app.py so that
+# app.py only handles routes. Search is TF-IDF from sklearn, so it
+# runs offline and I don't need any API key for the basic version.
 
 import re
 
@@ -12,10 +9,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 def chunk_text(text, chunk_size=180, overlap=40):
-    """Split text into small word chunks with some overlap.
-
-    Overlap helps when an answer is sitting near the border of two chunks.
-    """
+    # split into pieces of 180 words. 40 words overlap because sometimes
+    # the important line comes exactly at the border of two chunks.
     words = text.split()
     if not words:
         return []
@@ -32,11 +27,7 @@ def chunk_text(text, chunk_size=180, overlap=40):
 
 
 def search_chunks(chunks, question, top_k=5):
-    """Return the top matching chunks for a question.
-
-    chunks is a list of dicts with text, document name and chunk number.
-    Each result also gets a similarity score between 0 and 1.
-    """
+    # returns best matching chunks with score (0 to 1)
     if not chunks or not question.strip():
         return []
 
@@ -45,11 +36,10 @@ def search_chunks(chunks, question, top_k=5):
     try:
         chunk_vectors = vectorizer.fit_transform(texts)
     except ValueError:
-        # happens when the documents have no useful words at all
-        return []
+        return []  # no useful words in the documents
 
-    question_vector = vectorizer.transform([question])
-    scores = cosine_similarity(question_vector, chunk_vectors)[0]
+    q_vector = vectorizer.transform([question])
+    scores = cosine_similarity(q_vector, chunk_vectors)[0]
 
     ranked = sorted(range(len(chunks)), key=lambda i: scores[i], reverse=True)
 
@@ -64,18 +54,16 @@ def search_chunks(chunks, question, top_k=5):
 
 
 def make_extractive_answer(question, results, max_sentences=3):
-    """Pick the best sentences from the retrieved chunks as the answer.
-
-    Simple word-overlap scoring. It is not as smart as an LLM, but it
-    works offline and the answer always comes from the document itself.
-    """
+    # Pick best sentences from the chunks and join them as answer.
+    # Not as smart as an LLM, but answer always comes from document only.
     if not results:
         return "I could not find anything related to this question in the uploaded documents."
 
+    # remove common question words, they don't help in matching
     stop_words = {"what", "is", "the", "a", "an", "of", "in", "on", "how", "why", "does", "do"}
-    question_words = set(re.findall(r"[a-z0-9]+", question.lower())) - stop_words
+    q_words = set(re.findall(r"[a-z0-9]+", question.lower())) - stop_words
 
-    scored_sentences = []
+    scored = []
     for result in results:
         sentences = re.split(r"(?<=[.!?])\s+", result["text"])
         for sentence in sentences:
@@ -83,19 +71,19 @@ def make_extractive_answer(question, results, max_sentences=3):
             if len(sentence) < 20:
                 continue
             words = set(re.findall(r"[a-z0-9]+", sentence.lower()))
-            overlap = len(question_words & words)
+            overlap = len(q_words & words)
             if overlap == 0:
                 continue
-            # small bonus for sentences from higher ranked chunks
-            scored_sentences.append((overlap + result["score"], sentence))
+            # chunk score also added, so top chunk sentences come first
+            scored.append((overlap + result["score"], sentence))
 
-    if not scored_sentences:
+    if not scored:
         return results[0]["text"][:500]
 
-    scored_sentences.sort(key=lambda item: item[0], reverse=True)
+    scored.sort(key=lambda item: item[0], reverse=True)
 
     picked = []
-    for _, sentence in scored_sentences:
+    for _, sentence in scored:
         if sentence not in picked:
             picked.append(sentence)
         if len(picked) == max_sentences:

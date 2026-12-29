@@ -1,4 +1,4 @@
-"""Small helper to read text out of a PDF file."""
+# just one small function to take text out of a PDF
 
 from io import BytesIO
 
@@ -6,11 +6,10 @@ from pypdf import PdfReader
 
 
 def extract_pdf_text(file_bytes):
-    """Return all the text from a PDF, page by page."""
     reader = PdfReader(BytesIO(file_bytes))
-    pages = []
+    pages_text = []
     for page in reader.pages:
         text = page.extract_text() or ""
         if text.strip():
-            pages.append(text.strip())
-    return "\n\n".join(pages)
+            pages_text.append(text.strip())
+    return "\n\n".join(pages_text)

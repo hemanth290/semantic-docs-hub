@@ -1,10 +1,6 @@
-"""Semantic Docs Hub - ask questions from your own documents.
-
-Upload a PDF (or paste text), the app splits it into chunks and then
-answers questions by finding the most relevant chunks with TF-IDF search.
-
-Run:  python app.py   then open http://127.0.0.1:5000
-"""
+# Semantic Docs Hub
+# My small project to upload a PDF (or paste notes) and ask questions from it.
+# Run: python app.py  ->  http://127.0.0.1:5000
 
 import os
 
@@ -18,44 +14,36 @@ from search import chunk_text, make_extractive_answer, search_chunks
 load_dotenv()
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB upload limit
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB max, enough for notes
 
-# Documents are kept in memory for simplicity. Restarting the app
-# clears uploads, but the demo document is loaded again on startup.
-documents = []   # list of {id, name, chunk_count}
-all_chunks = []  # list of {text, document, chunk_number}
-next_doc_id = 1
+# I am storing everything in memory for now. Simple, no database setup.
+# Problem is uploads will go away when I restart the app. Demo file
+# loads again on startup so atleast search works immediately.
+my_docs = []      # {id, name, chunk_count}
+all_chunks = []   # {text, document, chunk_number}
+doc_counter = 1
 
 
 def add_document(name, text):
-    """Chunk a document and store its chunks for searching."""
-    global next_doc_id
+    global doc_counter
     pieces = chunk_text(text)
     if not pieces:
         return None
 
-    doc = {"id": next_doc_id, "name": name, "chunk_count": len(pieces)}
-    next_doc_id += 1
-    documents.append(doc)
+    doc = {"id": doc_counter, "name": name, "chunk_count": len(pieces)}
+    doc_counter += 1
+    my_docs.append(doc)
 
     for i, piece in enumerate(pieces, start=1):
-        all_chunks.append({
-            "text": piece,
-            "document": name,
-            "chunk_number": i,
-        })
+        all_chunks.append({"text": piece, "document": name, "chunk_number": i})
     return doc
 
 
-def load_demo_document():
-    """Load the sample notes so search works without uploading anything."""
-    demo_path = os.path.join(os.path.dirname(__file__), "sample_data", "demo.txt")
-    if os.path.exists(demo_path):
-        with open(demo_path, encoding="utf-8") as f:
-            add_document("demo.txt (sample notes)", f.read())
-
-
-load_demo_document()
+# load sample notes first, so I can test search without uploading anything
+demo_file = os.path.join(os.path.dirname(__file__), "sample_data", "demo.txt")
+if os.path.exists(demo_file):
+    with open(demo_file, encoding="utf-8") as f:
+        add_document("demo.txt (sample notes)", f.read())
 
 
 @app.route("/")
@@ -65,22 +53,17 @@ def home():
 
 @app.route("/api/health")
 def health():
-    return jsonify({
-        "status": "ok",
-        "documents": len(documents),
-        "chunks": len(all_chunks),
-    })
+    return jsonify({"status": "ok", "documents": len(my_docs), "chunks": len(all_chunks)})
 
 
 @app.route("/api/documents")
 def list_documents():
-    return jsonify({"documents": documents})
+    return jsonify({"documents": my_docs})
 
 
 @app.route("/api/upload", methods=["POST"])
 def upload():
-    """Accept a PDF/text file upload, or pasted text from the form."""
-    # pasted text option
+    # first check pasted text, file upload is below
     pasted = (request.form.get("text") or "").strip()
     if pasted:
         name = (request.form.get("name") or "pasted-text").strip()
@@ -89,7 +72,6 @@ def upload():
             return jsonify({"error": "The text was empty."}), 400
         return jsonify({"message": "Document added.", "document": doc})
 
-    # file upload option
     file = request.files.get("file")
     if file is None or file.filename == "":
         return jsonify({"error": "Please choose a PDF or text file, or paste some text."}), 400
@@ -108,6 +90,7 @@ def upload():
         return jsonify({"error": "Could not read this file. Is it a valid PDF?"}), 400
 
     if not text.strip():
+        # this happens with scanned PDFs, there is no real text inside
         return jsonify({"error": "No text found in this file. Scanned image PDFs will not work."}), 400
 
     doc = add_document(filename, text)
@@ -115,11 +98,8 @@ def upload():
 
 
 def ask_gemini(question, results):
-    """Optional: use Gemini to write the answer from retrieved chunks.
-
-    Only used when GEMINI_API_KEY is set in .env. Returns None on any
-    problem so the app can fall back to the local extractive answer.
-    """
+    # Optional part. Only runs if I put GEMINI_API_KEY in .env file.
+    # If anything goes wrong, return None and local answer will be used.
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
@@ -134,14 +114,14 @@ def ask_gemini(question, results):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     try:
-        response = requests.post(
+        res = requests.post(
             url,
             params={"key": api_key},
             json={"contents": [{"parts": [{"text": prompt}]}]},
             timeout=30,
         )
-        response.raise_for_status()
-        data = response.json()
+        res.raise_for_status()
+        data = res.json()
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
     except Exception:
         return None
@@ -156,13 +136,12 @@ def ask():
 
     results = search_chunks(all_chunks, question, top_k=5)
 
+    # try gemini first (if key is there), else make answer from sentences
     gemini_answer = ask_gemini(question, results) if results else None
     if gemini_answer:
-        answer = gemini_answer
-        engine = "gemini"
+        answer, engine = gemini_answer, "gemini"
     else:
-        answer = make_extractive_answer(question, results)
-        engine = "local"
+        answer, engine = make_extractive_answer(question, results), "local"
 
     return jsonify({
         "question": question,
