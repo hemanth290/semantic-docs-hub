@@ -1,4 +1,4 @@
-// Small frontend script: upload documents and ask questions.
+// frontend JS - upload document and ask question using fetch
 
 async function loadDocuments() {
   const res = await fetch("/api/documents");
@@ -31,10 +31,11 @@ document.getElementById("upload-form").addEventListener("submit", async (event) 
     return;
   }
 
+  message.textContent = "Adding...";
   const res = await fetch("/api/upload", { method: "POST", body: formData });
   const data = await res.json();
   message.textContent = res.ok
-    ? `Added "${data.document.name}" with ${data.document.chunk_count} chunks.`
+    ? `Added "${data.document.name}" with ${data.document.chunk_count} chunks. Now ask your question below.`
     : data.error;
 
   if (res.ok) {
@@ -52,7 +53,7 @@ document.getElementById("ask-form").addEventListener("submit", async (event) => 
     return;
   }
 
-  message.textContent = "Searching...";
+  message.textContent = "Searching in your documents...";
   const res = await fetch("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -71,10 +72,11 @@ document.getElementById("ask-form").addEventListener("submit", async (event) => 
   document.getElementById("engine").textContent =
     data.engine === "gemini" ? "Gemini" : "local search";
 
+  // show source chunks below answer
   const sources = document.getElementById("sources");
   sources.innerHTML = "";
   if (data.sources.length === 0) {
-    sources.textContent = "No matching chunks found.";
+    sources.textContent = "No matching chunks found. Try different words.";
   }
   data.sources.forEach((source) => {
     const box = document.createElement("div");
