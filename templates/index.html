@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semantic Docs Hub</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Semantic Docs Hub</h1>
+    <p class="subtitle">Upload a PDF, then ask questions from it. Answers come with the source chunks.</p>
+
+    <section class="card">
+      <h2>1. Add a document</h2>
+      <form id="upload-form">
+        <input type="file" id="file-input" accept=".pdf,.txt">
+        <p class="or">or paste text:</p>
+        <input type="text" id="doc-name" placeholder="Document name (optional)">
+        <textarea id="doc-text" rows="4" placeholder="Paste your notes here..."></textarea>
+        <button type="submit">Add document</button>
+      </form>
+      <p id="upload-message" class="message"></p>
+
+      <h3>Documents</h3>
+      <ul id="document-list"></ul>
+    </section>
+
+    <section class="card">
+      <h2>2. Ask a question</h2>
+      <form id="ask-form">
+        <input type="text" id="question" placeholder="Example: What is photosynthesis?">
+        <button type="submit">Ask</button>
+      </form>
+
+      <div id="answer-box" class="hidden">
+        <h3>Answer <span id="engine" class="badge"></span></h3>
+        <p id="answer"></p>
+        <h3>Sources (top matching chunks)</h3>
+        <div id="sources"></div>
+      </div>
+      <p id="ask-message" class="message"></p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
