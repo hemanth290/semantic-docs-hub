@@ -1,71 +1,49 @@
-# Interview Guide — Semantic Docs Hub
+# My notes to explain Semantic Docs Hub
 
-Simple English notes to explain this project in an interview.
+I wrote this for myself so I can explain project in simple words in interview. Not to mug up, just main points.
 
-## 1-minute introduction
+## If they ask "tell about your project"
 
-"Sir, Semantic Docs Hub is a document question-answering app. The user uploads a PDF or pastes text. My app extracts the text, splits it into small chunks, and when the user asks a question, it finds the top 5 most relevant chunks using TF-IDF search and answers from those chunks. It also shows the source chunks with scores, so the user can verify the answer. I built it with Python, Flask, pypdf and scikit-learn. It runs fully offline, and Gemini answering is optional if an API key is added."
+I can say: "Sir, Semantic Docs Hub is a small document question answering app I built for learning. User uploads a PDF or pastes text. My app takes text out, splits it into small chunks, and when user asks a question, it finds top 5 related chunks using TF-IDF search and gives answer from those chunks. Sources are also shown with score, so user can verify. I used Python, Flask, pypdf and scikit-learn. It runs offline. Gemini answering is optional if API key is added, otherwise local answer is used."
 
-## Flow of the app
+## Flow, step by step
 
-1. User uploads a PDF or pastes text on the home page.
-2. Backend extracts text from the PDF using pypdf.
-3. Text is split into chunks of 180 words, with 40 words overlap between chunks.
-4. Chunks are stored in memory with the document name and chunk number.
-5. When a question comes, TF-IDF converts the question and all chunks into vectors.
-6. Cosine similarity ranks the chunks. Top 5 chunks are returned as sources.
-7. The answer is made from the best sentences inside those chunks. If a Gemini key is set, Gemini writes the answer from the same chunks instead.
+User uploads PDF or pastes text on home page. Backend extracts text using pypdf. Text is cut into chunks of 180 words, 40 words overlap. Chunks are kept in memory with document name and chunk number.
 
-## Important concepts
+When question comes, TF-IDF converts question and all chunks into vectors. Cosine similarity ranks chunks, top 5 are taken as sources. Answer is made from best sentences inside those chunks. If Gemini key is set, Gemini writes answer from same chunks instead.
 
-**Why chunking?**
-A full PDF is too big to search or send as one piece. Small chunks make search accurate because only the relevant part is matched, not the whole document.
+## Concepts I should know properly
 
-**Why overlap?**
-If an answer sentence is cut at a chunk border, overlap keeps it complete in at least one chunk.
+Why chunking? Full PDF is too big to search as one piece. Small chunks make search better because only related part matches, not whole document.
 
-**What is TF-IDF?**
-TF means how often a word appears in a chunk. IDF means how rare the word is across all chunks. Common words like "the" get low weight. Important rare words like "photosynthesis" get high weight.
+Why overlap? If important sentence is cut at chunk border, overlap keeps it full in atleast one chunk.
 
-**What is cosine similarity?**
-It measures the angle between two vectors. Score near 1 means very similar, near 0 means not related. I use it to rank chunks for a question.
+What is TF-IDF? TF is how many times word comes in a chunk. IDF is how rare word is in all chunks. Common words like "the" get low weight. Rare important words like "photosynthesis" get high weight.
 
-**Extractive vs generative answer**
-Extractive means the answer sentences are copied from the document itself. Generative means an LLM writes a new answer. My default is extractive, so it works offline and cannot invent facts outside the document. Gemini is optional for a smoother generated answer.
+Cosine similarity means angle between two vectors. Score near 1 means very similar, near 0 means not related. I use this score to rank chunks.
 
-## Likely questions and short answers
+Extractive vs generative: extractive means answer sentences are copied from document itself. Generative means LLM writes new answer. My default is extractive, so it works offline and cannot invent facts. Gemini is optional for smoother answer.
 
-**Why Flask?**
-Flask is light and simple for a small Python web app. Routes and JSON responses are easy to write and explain.
+## Questions they may ask
 
-**Why not store in a database?**
-For this version I kept documents in memory to keep it simple and runnable anywhere. The next step is PostgreSQL with pgvector, and I documented that schema in the sql folder. I will not claim the database is used now, because it is not.
+Why Flask? Flask is light and simple for small Python web app. Routes and JSON response are easy to write and explain. I am still learning, so I started with Flask.
 
-**What happens with a scanned PDF?**
-Text extraction will return empty text, and the app shows an error. OCR would be needed for scanned PDFs; that is a future improvement.
+Why no database? For this version I kept documents in memory to keep project simple and runnable anywhere. Next step is PostgreSQL with pgvector, I documented schema in sql folder. But I should clearly say database is not used now.
 
-**How is this different from Ctrl+F search?**
-Ctrl+F finds exact words. TF-IDF ranks chunks by importance of matching words, so a question sentence can match a chunk even if the exact phrase is not present.
+What about scanned PDF? Text extraction will come empty and app shows error. OCR is needed for scanned PDFs, that is future work.
 
-**How would you improve search quality?**
-Use sentence-transformer embeddings, which understand meaning and synonyms better than TF-IDF, and store them in pgvector for fast search over many documents.
+How is this different from Ctrl+F? Ctrl+F finds exact word only. TF-IDF ranks chunks by importance of matching words, so full question sentence can match a chunk even if exact phrase is not there.
 
-**What if the answer is not in the document?**
-Scores will be low or zero. If no chunk matches, the app clearly says it could not find anything related, instead of guessing.
+How to improve search quality? Use sentence-transformer embeddings, they understand meaning and synonyms better than TF-IDF. Store them in pgvector for fast search when documents are many.
 
-## Honest limitations to say yourself
+If answer is not in document? Scores will be low or zero. If no chunk matches, app clearly says it could not find anything related. It will not guess.
 
-- Storage is in memory, so uploads reset on restart.
-- TF-IDF can miss synonyms; it is not deep-learning embeddings.
-- Default answer is extractive, not LLM-generated.
-- No OCR for scanned PDFs, and no user login yet.
+## Limitations - I should say myself only
 
-Saying limitations honestly gives a good impression. It shows you understand your own project.
+Storage is in memory, uploads reset on restart. TF-IDF can miss synonyms, it is not deep learning embeddings. Default answer is extractive, not LLM generated. No OCR for scanned PDFs, and no login yet.
 
-## Demo script
+Saying limitations honestly is better. It shows I understand my own project.
 
-1. Open the app. Show the demo document already loaded.
-2. Ask: "What is photosynthesis?" Show the answer and source chunks with scores.
-3. Upload a small PDF of your own notes.
-4. Ask a question from that PDF and show the new source chunk.
-5. Ask something unrelated, like "What is the capital of France?" and show the app does not invent an answer.
+## Demo plan
+
+Open app, show demo document already loaded. Ask "What is photosynthesis?" and show answer + source chunks with scores. Then upload one small PDF of my notes and ask question from that. Last, ask unrelated question like "What is capital of France?" and show app does not invent answer.
