@@ -1,0 +1,9 @@
+Photosynthesis is the process by which green plants make their own food using sunlight, water and carbon dioxide. The green pigment chlorophyll, present in leaves, captures sunlight for this process. Oxygen is released as a by-product of photosynthesis, which is why plants are important for clean air. The rate of photosynthesis increases with light intensity up to a point, after which other factors like carbon dioxide concentration become limiting.
+
+The water cycle describes how water moves through the environment. Evaporation turns liquid water from oceans, lakes and rivers into water vapour. Condensation cools the vapour and forms clouds. Precipitation brings water back to the ground as rain or snow. Collection stores water in rivers, lakes, groundwater and oceans, and the cycle repeats again.
+
+Newton's laws of motion explain how objects move. The first law says an object stays at rest or keeps moving unless a force acts on it. The second law says force equals mass multiplied by acceleration, written as F = ma. The third law says every action has an equal and opposite reaction, like a rocket pushing gases down and moving up.
+
+A database is an organised collection of data stored electronically. Relational databases store data in tables with rows and columns, and SQL is used to query them. Primary keys uniquely identify each row in a table. Indexes make searching faster, similar to the index page of a book, but they take extra storage space.
+
+Machine learning is a part of artificial intelligence where computers learn patterns from data instead of following only fixed rules. In supervised learning, the model trains on labelled examples, like emails marked spam or not spam. In unsupervised learning, the model finds groups in unlabelled data, which is called clustering. Good data quality is very important because a model trained on wrong data gives wrong predictions.
