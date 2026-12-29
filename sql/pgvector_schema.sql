@@ -1,12 +1,9 @@
--- OPTIONAL future upgrade, not used by the default app.
+-- This is only my future plan, NOT used in the app right now.
+-- Currently chunks are stored in memory and searched with TF-IDF.
 --
--- The default project stores chunks in memory and searches them with
--- TF-IDF (scikit-learn), so it runs offline with no database setup.
---
--- If this project grows, chunks and their embeddings can be moved to
--- PostgreSQL with the pgvector extension. This schema is only a
--- starting point for that upgrade; the embedding dimension must match
--- whichever embedding model is chosen at that time.
+-- Later if project becomes big, I want to move chunks to
+-- PostgreSQL + pgvector. Writing schema here so I don't forget.
+-- Embedding size (384) will change based on which model I use then.
 
 -- CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -21,10 +18,10 @@
 --     document_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
 --     chunk_number INTEGER NOT NULL,
 --     text TEXT NOT NULL,
---     embedding vector(384)  -- change size to match the embedding model
+--     embedding vector(384)
 -- );
 
--- Example similarity search (cosine distance):
+-- similarity search example:
 -- SELECT text, 1 - (embedding <=> $1) AS score
 -- FROM chunks
 -- ORDER BY embedding <=> $1
